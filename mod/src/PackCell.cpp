@@ -45,7 +45,7 @@ bool PackCell::init(Pack pack, float width, Mode mode, bool isAdmin, bool alt, R
         icon->setID("icon");
         this->addChild(icon);
     } else {
-        auto icon = CCSprite::createWithSpriteFrameName("workshopBtn.png"_spr);
+        auto icon = CCSprite::create("workshopBtn.png"_spr);
         limitNodeSize(icon, { ICON_SIZE, ICON_SIZE }, 1.f, .1f);
         icon->setPosition({ 32.f, HEIGHT / 2 });
         icon->setID("icon");

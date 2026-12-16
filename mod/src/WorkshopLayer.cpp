@@ -14,7 +14,9 @@ using namespace geode::prelude;
 using namespace workshop;
 
 static constexpr float LIST_WIDTH = 356.f;
-static constexpr float LIST_HEIGHT = 190.f;
+static constexpr float LIST_HEIGHT = 186.f;
+// Leaves room for the sort buttons under the list
+static constexpr float LIST_BOTTOM = 58.f;
 
 WorkshopLayer* WorkshopLayer::create() {
     auto ret = new WorkshopLayer();
@@ -76,7 +78,7 @@ bool WorkshopLayer::init() {
 
     // The brown list, titled like "Online Levels"
     auto listLayer = GJListLayer::create(nullptr, "Texture Workshop", { 191, 114, 62, 255 }, LIST_WIDTH, LIST_HEIGHT, 0);
-    listLayer->setPosition({ win.width / 2 - LIST_WIDTH / 2, 18.f });
+    listLayer->setPosition({ win.width / 2 - LIST_WIDTH / 2, LIST_BOTTOM });
     listLayer->setID("list-layer");
     this->addChild(listLayer);
 
@@ -120,10 +122,10 @@ bool WorkshopLayer::init() {
     searchBtn->setID("search-button");
     menu->addChild(searchBtn);
 
-    // Sort buttons
+    // Sort buttons along the bottom, under the list
     m_sortMenu = CCMenu::create();
     m_sortMenu->setContentSize({ LIST_WIDTH, 24.f });
-    m_sortMenu->setPosition({ win.width / 2, win.height - 57.f });
+    m_sortMenu->setPosition({ win.width / 2, 20.f });
     m_sortMenu->setLayout(SimpleRowLayout::create()->setGap(6.f));
     m_sortMenu->setID("sort-menu");
     this->addChild(m_sortMenu, 2);
@@ -139,14 +141,14 @@ bool WorkshopLayer::init() {
 
     // Page arrows on the sides
     m_prevBtn = CCMenuItemExt::createSpriteExtraWithFrameName("GJ_arrow_03_001.png", 1.f, [this](auto) { this->onPrevPage(); });
-    m_prevBtn->setPosition({ 24.f, win.height / 2 - 20.f });
+    m_prevBtn->setPosition({ 24.f, LIST_BOTTOM + LIST_HEIGHT / 2 });
     m_prevBtn->setID("prev-page-button");
     menu->addChild(m_prevBtn);
 
     auto nextSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
     nextSpr->setFlipX(true);
     m_nextBtn = CCMenuItemExt::createSpriteExtra(nextSpr, [this](auto) { this->onNextPage(); });
-    m_nextBtn->setPosition({ win.width - 24.f, win.height / 2 - 20.f });
+    m_nextBtn->setPosition({ win.width - 24.f, LIST_BOTTOM + LIST_HEIGHT / 2 });
     m_nextBtn->setID("next-page-button");
     menu->addChild(m_nextBtn);
 

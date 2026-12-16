@@ -1,6 +1,6 @@
 # Texture Pack Workshop
 
-Browse and download texture packs from an online workshop, right from the main menu.
+Browse and download texture packs from an online workshop, right from the Settings page.
 
 - Sort packs by **most recent**, **most downloaded**, **most liked** or **alphabetically**
 - Search by name or creator
