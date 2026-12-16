@@ -1,0 +1,45 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"id": "zalith9.texture-workshop",
+	"name": "Texture Pack Workshop",
+	"version": "v1.0.0",
+	"developer": "Zalith9",
+	"description": "Browse, download and submit texture packs from an online workshop",
+	"tags": [
+		"interface",
+		"online",
+		"utility"
+	],
+	"resources": {
+		"sprites": [
+			"resources/*.png"
+		]
+	},
+	"dependencies": {
+		"geode.node-ids": ">=1.20.1",
+		"geode.texture-loader": ">=1.11.0",
+		"dankmeme.argon": ">=2.0.0"
+	},
+	"settings": {
+		"server-url": {
+			"type": "string",
+			"name": "Server URL",
+			"description": "Address of the Texture Workshop server. Only change this if you host your own.",
+			"default": "https://texture-workshop-production.up.railway.app"
+		},
+		"check-interval": {
+			"type": "int",
+			"name": "New Pack Check Interval",
+			"description": "How often (in seconds) the workshop checks the server for new texture packs while it is open.",
+			"default": 30,
+			"min": 10,
+			"max": 600
+		}
+	}
+}
