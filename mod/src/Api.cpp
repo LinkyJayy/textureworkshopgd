@@ -3,6 +3,7 @@
 #include <Geode/binding/GJAccountManager.hpp>
 #include <Geode/utils/file.hpp>
 #include <Geode/utils/string.hpp>
+#include <asp/fs/fs.hpp>
 #include <dankmeme.argon/argon.hpp>
 
 using namespace geode::prelude;
