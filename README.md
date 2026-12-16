@@ -22,7 +22,7 @@ Accounts are verified with [Argon](https://github.com/GlobedGD/argon), so nobody
 
 1. Push this repo to GitHub.
 2. In Railway, choose **New Project → Deploy from GitHub repo** and pick this repo.
-3. In the service's **Settings**, set **Root Directory** to `server`. Railway picks up `server/railway.json`.
+3. Leave **Root Directory** empty. Railway reads `railway.json` and builds the root `Dockerfile` (Node 24). Setting it to `server` also works.
 4. Add a **Volume** to the service and mount it at `/data`. Without a volume, uploaded packs are lost on every redeploy.
 5. Under **Variables**, add:
    | Variable | Value |
