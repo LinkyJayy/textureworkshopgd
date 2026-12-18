@@ -5,7 +5,7 @@
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/ui/TextInput.hpp>
 
-/// The "Texture Workshop" browser, laid out like GD's online level browser.
+/// The "Texture Packs Workshop" browser. Packs are listed newest first.
 class WorkshopLayer : public cocos2d::CCLayer {
 public:
     static WorkshopLayer* create();
@@ -15,7 +15,6 @@ public:
     void reload();
 
 protected:
-    workshop::SortMode m_sort = workshop::SortMode::Recent;
     int m_page = 0;
     int m_total = 0;
     int m_pageSize = 10;
@@ -23,6 +22,7 @@ protected:
     int64_t m_loadedLatest = 0;
     bool m_hasNewPacks = false;
     bool m_isAdmin = false;
+    cocos2d::CCSize m_listSize;
 
     geode::ScrollLayer* m_list = nullptr;
     geode::LoadingSpinner* m_spinner = nullptr;
@@ -33,7 +33,6 @@ protected:
     CCMenuItemSpriteExtra* m_nextBtn = nullptr;
     CCMenuItemSpriteExtra* m_refreshBtn = nullptr;
     cocos2d::CCSprite* m_newBadge = nullptr;
-    cocos2d::CCMenu* m_sortMenu = nullptr;
     cocos2d::CCMenu* m_sideMenu = nullptr;
     CCMenuItemSpriteExtra* m_reviewBtn = nullptr;
 
@@ -44,7 +43,6 @@ protected:
     bool init() override;
     void keyBackClicked() override;
 
-    void buildSortButtons();
     void updateAdminButtons();
     void showMessage(std::string const& text);
     void populate(workshop::PackPage const& page);
@@ -57,7 +55,6 @@ protected:
     void onPrevPage();
     void onNextPage();
     void onSearch();
-    void onSort(workshop::SortMode mode);
     void onSubmit();
     void onReview();
 };

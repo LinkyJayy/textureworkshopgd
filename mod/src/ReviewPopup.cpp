@@ -91,16 +91,14 @@ void ReviewPopup::reload() {
 
         auto& packs = result.unwrap();
         auto weak = WeakRef(this);
-        bool alt = false;
         for (auto const& pack : packs) {
-            auto cell = PackCell::create(pack, LIST_WIDTH, PackCell::Mode::Review, true, alt, [weak] {
+            auto cell = PackCell::create(pack, LIST_WIDTH, PackCell::Mode::Review, true, [weak] {
                 if (auto self = weak.lock()) {
                     self->m_changed = true;
                     self->reload();
                 }
             });
             m_list->m_contentLayer->addChild(cell);
-            alt = !alt;
         }
         m_list->m_contentLayer->setContentHeight(LIST_HEIGHT);
         m_list->m_contentLayer->updateLayout();

@@ -6,17 +6,17 @@
 #include <Geode/binding/ButtonSprite.hpp>
 #include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 #include <Geode/binding/FLAlertLayer.hpp>
-#include <Geode/binding/GJListLayer.hpp>
 #include <Geode/ui/Notification.hpp>
 #include <Geode/ui/SimpleAxisLayout.hpp>
 
 using namespace geode::prelude;
 using namespace workshop;
 
-static constexpr float LIST_WIDTH = 356.f;
-static constexpr float LIST_HEIGHT = 186.f;
-// Leaves room for the sort buttons under the list
-static constexpr float LIST_BOTTOM = 58.f;
+// workshopFrame.png is 1300x1017 pixels. These are the areas inside it, in its pixels
+// (origin top left), so the list and search bar line up with the art at any scale.
+static constexpr float FRAME_PX_H = 1017.f;
+static const CCRect FRAME_LIST_PX { 78.f, 242.f, 1150.f, 728.f };   // dark inner box
+static const CCRect FRAME_SEARCH_PX { 80.f, 158.f, 1143.f, 45.f };  // orange bar on top
 
 WorkshopLayer* WorkshopLayer::create() {
     auto ret = new WorkshopLayer();
@@ -42,30 +42,41 @@ bool WorkshopLayer::init() {
 
     auto win = CCDirector::get()->getWinSize();
 
-    // Blue gradient background + corner art, same as the online level screens
-    auto bg = CCSprite::create("GJ_gradientBG.png");
-    bg->setAnchorPoint({ 0.f, 0.f });
-    bg->setScaleX((win.width + 10.f) / bg->getContentWidth());
-    bg->setScaleY((win.height + 10.f) / bg->getContentHeight());
-    bg->setPosition({ -5.f, -5.f });
-    bg->setColor({ 0, 102, 255 });
+    // Background, scaled to cover the whole screen
+    auto bg = CCSprite::create("workshopBG.png"_spr);
+    float bgScale = std::max(win.width / bg->getContentWidth(), win.height / bg->getContentHeight());
+    bg->setScale(bgScale);
+    bg->setPosition({ win.width / 2, win.height / 2 });
     bg->setID("background");
     this->addChild(bg, -2);
 
-    auto cornerLeft = CCSprite::createWithSpriteFrameName("GJ_sideArt_001.png");
-    cornerLeft->setAnchorPoint({ 0.f, 0.f });
-    cornerLeft->setPosition({ -1.f, -1.f });
-    cornerLeft->setID("corner-left");
-    this->addChild(cornerLeft, -1);
+    // The "Texture Packs Workshop" frame, as big as fits with room for the side buttons
+    auto frame = CCSprite::create("workshopFrame.png"_spr);
+    float frameScale = std::min(
+        (win.height - 6.f) / frame->getContentHeight(),
+        (win.width - 110.f) / frame->getContentWidth()
+    );
+    frame->setScale(frameScale);
+    frame->setAnchorPoint({ .5f, 1.f });
+    frame->setPosition({ win.width / 2, win.height - 3.f });
+    frame->setID("frame");
+    this->addChild(frame, -1);
 
-    auto cornerRight = CCSprite::createWithSpriteFrameName("GJ_sideArt_001.png");
-    cornerRight->setAnchorPoint({ 1.f, 0.f });
-    cornerRight->setFlipX(true);
-    cornerRight->setPosition({ win.width + 1.f, -1.f });
-    cornerRight->setID("corner-right");
-    this->addChild(cornerRight, -1);
+    // Converts a rect in frame pixels to a rect on screen
+    CCPoint frameOrigin { win.width / 2 - frame->getScaledContentWidth() / 2, win.height - 3.f - frame->getScaledContentHeight() };
+    float px = frame->getScaledContentHeight() / FRAME_PX_H;
+    auto toScreen = [&](CCRect const& r) {
+        return CCRect {
+            frameOrigin.x + r.origin.x * px,
+            frameOrigin.y + (FRAME_PX_H - r.origin.y - r.size.height) * px,
+            r.size.width * px,
+            r.size.height * px,
+        };
+    };
+    auto listRect = toScreen(FRAME_LIST_PX);
+    auto searchRect = toScreen(FRAME_SEARCH_PX);
+    m_listSize = listRect.size;
 
-    // Main menu holding all the loose buttons
     auto menu = CCMenu::create();
     menu->setPosition({ 0.f, 0.f });
     menu->setID("main-menu");
@@ -76,16 +87,11 @@ bool WorkshopLayer::init() {
     backBtn->setID("back-button");
     menu->addChild(backBtn);
 
-    // The brown list, titled like "Online Levels"
-    auto listLayer = GJListLayer::create(nullptr, "Texture Workshop", { 191, 114, 62, 255 }, LIST_WIDTH, LIST_HEIGHT, 0);
-    listLayer->setPosition({ win.width / 2 - LIST_WIDTH / 2, LIST_BOTTOM });
-    listLayer->setID("list-layer");
-    this->addChild(listLayer);
-
-    m_list = ScrollLayer::create({ LIST_WIDTH, LIST_HEIGHT });
+    // Pack list inside the dark box
+    m_list = ScrollLayer::create(m_listSize);
     m_list->ignoreAnchorPointForPosition(false);
     m_list->setAnchorPoint({ 0.f, 0.f });
-    m_list->setPosition({ 0.f, 0.f });
+    m_list->setPosition(listRect.origin);
     m_list->m_contentLayer->setLayout(
         SimpleColumnLayout::create()
             ->setMainAxisDirection(AxisDirection::TopToBottom)
@@ -94,82 +100,80 @@ bool WorkshopLayer::init() {
             ->setGap(0.f)
     );
     m_list->setID("pack-list");
-    listLayer->addChild(m_list);
+    this->addChild(m_list);
 
+    CCPoint listCenter { listRect.getMidX(), listRect.getMidY() };
     m_spinner = LoadingSpinner::create(40.f);
-    m_spinner->setPosition({ LIST_WIDTH / 2, LIST_HEIGHT / 2 });
+    m_spinner->setPosition(listCenter);
     m_spinner->setID("loading-spinner");
-    listLayer->addChild(m_spinner, 5);
+    this->addChild(m_spinner, 5);
 
     m_statusLabel = CCLabelBMFont::create("", "bigFont.fnt");
-    m_statusLabel->setPosition({ LIST_WIDTH / 2, LIST_HEIGHT / 2 });
+    m_statusLabel->setPosition(listCenter);
     m_statusLabel->setID("status-label");
-    listLayer->addChild(m_statusLabel, 5);
+    this->addChild(m_statusLabel, 5);
 
-    // Search bar, like the one in the level search screen
-    m_searchInput = TextInput::create(230.f, "Search texture packs...");
-    m_searchInput->setPosition({ win.width / 2 - 15.f, win.height - 25.f });
+    // Search bar sits in the orange bar at the top of the frame
+    m_searchInput = TextInput::create(CCSize { searchRect.size.width - searchRect.size.height - 8.f, searchRect.size.height }, "Search texture packs...");
+    m_searchInput->hideBG();
+    m_searchInput->setFontScale(.45f);
+    m_searchInput->setPlaceholderScale(.45f);
     m_searchInput->setCommonFilter(CommonFilter::Any);
     m_searchInput->setMaxCharCount(48);
     m_searchInput->setEnterCallback([this](std::string const&) { this->onSearch(); });
+    m_searchInput->setPosition({ searchRect.getMidX() - (searchRect.size.height + 8.f) / 2, searchRect.getMidY() });
     m_searchInput->setID("search-input");
     this->addChild(m_searchInput, 2);
 
     auto searchSpr = CCSprite::createWithSpriteFrameName("gj_findBtn_001.png");
-    searchSpr->setScale(.8f);
+    limitNodeSize(searchSpr, { searchRect.size.height + 4.f, searchRect.size.height + 4.f }, 1.f, .1f);
     auto searchBtn = CCMenuItemExt::createSpriteExtra(searchSpr, [this](auto) { this->onSearch(); });
-    searchBtn->setPosition({ win.width / 2 + 125.f, win.height - 25.f });
+    searchBtn->setPosition({ searchRect.getMaxX() - searchRect.size.height / 2 - 2.f, searchRect.getMidY() });
     searchBtn->setID("search-button");
     menu->addChild(searchBtn);
-
-    // Sort buttons along the bottom, under the list
-    m_sortMenu = CCMenu::create();
-    m_sortMenu->setContentSize({ LIST_WIDTH, 24.f });
-    m_sortMenu->setPosition({ win.width / 2, 20.f });
-    m_sortMenu->setLayout(SimpleRowLayout::create()->setGap(6.f));
-    m_sortMenu->setID("sort-menu");
-    this->addChild(m_sortMenu, 2);
-    this->buildSortButtons();
 
     // "1 to 10 of 42"
     m_pageLabel = CCLabelBMFont::create("", "goldFont.fnt");
     m_pageLabel->setAnchorPoint({ 1.f, 1.f });
-    m_pageLabel->setScale(.5f);
-    m_pageLabel->setPosition({ win.width - 7.f, win.height - 3.f });
+    m_pageLabel->setScale(.45f);
+    m_pageLabel->setPosition({ win.width - 5.f, win.height - 3.f });
     m_pageLabel->setID("page-label");
     this->addChild(m_pageLabel, 2);
 
-    // Page arrows on the sides
-    m_prevBtn = CCMenuItemExt::createSpriteExtraWithFrameName("GJ_arrow_03_001.png", 1.f, [this](auto) { this->onPrevPage(); });
-    m_prevBtn->setPosition({ 24.f, LIST_BOTTOM + LIST_HEIGHT / 2 });
+    // Page arrows beside the frame
+    m_prevBtn = CCMenuItemExt::createSpriteExtraWithFrameName("GJ_arrow_03_001.png", .8f, [this](auto) { this->onPrevPage(); });
+    m_prevBtn->setPosition({ (frameOrigin.x) / 2, listCenter.y });
     m_prevBtn->setID("prev-page-button");
     menu->addChild(m_prevBtn);
 
     auto nextSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
+    nextSpr->setScale(.8f);
     nextSpr->setFlipX(true);
     m_nextBtn = CCMenuItemExt::createSpriteExtra(nextSpr, [this](auto) { this->onNextPage(); });
-    m_nextBtn->setPosition({ win.width - 24.f, LIST_BOTTOM + LIST_HEIGHT / 2 });
+    m_nextBtn->setPosition({ win.width - frameOrigin.x / 2, listCenter.y });
     m_nextBtn->setID("next-page-button");
     menu->addChild(m_nextBtn);
 
-    // Refresh button in the bottom left corner, lights up when there's something new
-    m_refreshBtn = CCMenuItemExt::createSpriteExtraWithFrameName("GJ_updateBtn_001.png", 1.f, [this](auto) { this->onRefresh(); });
-    m_refreshBtn->setPosition({ 28.f, 28.f });
+    // Refresh in the bottom left corner, lights up when there's something new
+    auto refreshSpr = CCSprite::createWithSpriteFrameName("GJ_updateBtn_001.png");
+    refreshSpr->setScale(.8f);
+    m_refreshBtn = CCMenuItemExt::createSpriteExtra(refreshSpr, [this](auto) { this->onRefresh(); });
+    m_refreshBtn->setPosition({ 25.f, 25.f });
     m_refreshBtn->setID("refresh-button");
     menu->addChild(m_refreshBtn);
 
     m_newBadge = CCSprite::createWithSpriteFrameName("exMark_001.png");
-    m_newBadge->setScale(.55f);
-    m_newBadge->setPosition({ m_refreshBtn->getContentWidth() - 4.f, m_refreshBtn->getContentHeight() - 4.f });
+    m_newBadge->setScale(.5f);
+    m_newBadge->setPosition({ m_refreshBtn->getContentWidth() - 3.f, m_refreshBtn->getContentHeight() - 3.f });
     m_newBadge->setVisible(false);
     m_newBadge->setID("new-packs-badge");
     m_refreshBtn->addChild(m_newBadge, 5);
 
-    // Submit + admin review on the bottom right
+    // Submit + admin review in the bottom right corner
     m_sideMenu = CCMenu::create();
     m_sideMenu->setContentSize({ 50.f, 120.f });
     m_sideMenu->setAnchorPoint({ .5f, 0.f });
-    m_sideMenu->setPosition({ win.width - 30.f, 8.f });
+    m_sideMenu->setPosition({ win.width - 25.f, 6.f });
     m_sideMenu->setLayout(
         SimpleColumnLayout::create()
             ->setMainAxisDirection(AxisDirection::BottomToTop)
@@ -180,13 +184,13 @@ bool WorkshopLayer::init() {
     this->addChild(m_sideMenu, 2);
 
     auto submitSpr = CCSprite::createWithSpriteFrameName("GJ_newBtn_001.png");
-    submitSpr->setScale(.8f);
+    submitSpr->setScale(.7f);
     auto submitBtn = CCMenuItemExt::createSpriteExtra(submitSpr, [this](auto) { this->onSubmit(); });
     submitBtn->setID("submit-button");
     m_sideMenu->addChild(submitBtn);
 
     auto reviewSpr = ButtonSprite::create("Review", "goldFont.fnt", "GJ_button_04.png", .8f);
-    reviewSpr->setScale(.6f);
+    reviewSpr->setScale(.55f);
     m_reviewBtn = CCMenuItemExt::createSpriteExtra(reviewSpr, [this](auto) { this->onReview(); });
     m_reviewBtn->setID("review-button");
     m_sideMenu->addChild(m_reviewBtn);
@@ -199,7 +203,7 @@ bool WorkshopLayer::init() {
         m_loginTask.spawn(login(), [this](Result<Session> result) {
             m_isAdmin = result && result.unwrap().isAdmin;
             this->updateAdminButtons();
-            if (m_isAdmin) this->reload(); // shows the delete buttons
+            if (m_isAdmin) this->reload(); // shows the admin buttons
         });
     }
 
@@ -210,29 +214,6 @@ bool WorkshopLayer::init() {
     return true;
 }
 
-void WorkshopLayer::buildSortButtons() {
-    m_sortMenu->removeAllChildren();
-
-    struct Entry { char const* label; SortMode mode; char const* id; };
-    constexpr Entry entries[] = {
-        { "Recent", SortMode::Recent, "sort-recent" },
-        { "Downloads", SortMode::Downloads, "sort-downloads" },
-        { "Likes", SortMode::Likes, "sort-likes" },
-        { "A-Z", SortMode::Name, "sort-name" },
-    };
-
-    for (auto const& entry : entries) {
-        bool selected = entry.mode == m_sort;
-        auto spr = ButtonSprite::create(entry.label, "bigFont.fnt", selected ? "GJ_button_01.png" : "GJ_button_04.png", .8f);
-        spr->setScale(.5f);
-        auto mode = entry.mode;
-        auto btn = CCMenuItemExt::createSpriteExtra(spr, [this, mode](auto) { this->onSort(mode); });
-        btn->setID(entry.id);
-        m_sortMenu->addChild(btn);
-    }
-    m_sortMenu->updateLayout();
-}
-
 void WorkshopLayer::updateAdminButtons() {
     m_reviewBtn->setVisible(m_isAdmin);
     m_sideMenu->updateLayout();
@@ -240,13 +221,13 @@ void WorkshopLayer::updateAdminButtons() {
 
 void WorkshopLayer::showMessage(std::string const& text) {
     m_statusLabel->setString(text.c_str());
-    m_statusLabel->limitLabelWidth(LIST_WIDTH - 30.f, .5f, .2f);
+    m_statusLabel->limitLabelWidth(m_listSize.width - 30.f, .5f, .2f);
     m_statusLabel->setVisible(!text.empty());
 }
 
 void WorkshopLayer::reload() {
     m_list->m_contentLayer->removeAllChildren();
-    m_list->m_contentLayer->setContentHeight(LIST_HEIGHT);
+    m_list->m_contentLayer->setContentHeight(m_listSize.height);
     m_list->m_contentLayer->updateLayout();
     m_spinner->setVisible(true);
     this->showMessage("");
@@ -254,7 +235,7 @@ void WorkshopLayer::reload() {
     m_nextBtn->setVisible(false);
     m_pageLabel->setString("");
 
-    m_listTask.spawn(fetchPacks(m_sort, m_page, m_search), [this](Result<PackPage> result) {
+    m_listTask.spawn(fetchPacks(SortMode::Recent, m_page, m_search), [this](Result<PackPage> result) {
         m_spinner->setVisible(false);
         if (!result) {
             this->showMessage(result.unwrapErr());
@@ -272,15 +253,13 @@ void WorkshopLayer::populate(PackPage const& page) {
     this->setNewPacksAvailable(false);
 
     auto weak = WeakRef(this);
-    bool alt = false;
     for (auto const& pack : page.packs) {
-        auto cell = PackCell::create(pack, LIST_WIDTH, PackCell::Mode::Browse, m_isAdmin, alt, [weak] {
+        auto cell = PackCell::create(pack, m_listSize.width, PackCell::Mode::Browse, m_isAdmin, [weak] {
             if (auto self = weak.lock()) self->reload();
         });
         m_list->m_contentLayer->addChild(cell);
-        alt = !alt;
     }
-    m_list->m_contentLayer->setContentHeight(LIST_HEIGHT);
+    m_list->m_contentLayer->setContentHeight(m_listSize.height);
     m_list->m_contentLayer->updateLayout();
     m_list->scrollToTop();
 
@@ -354,14 +333,6 @@ void WorkshopLayer::onNextPage() {
 void WorkshopLayer::onSearch() {
     m_search = m_searchInput->getString();
     m_page = 0;
-    this->reload();
-}
-
-void WorkshopLayer::onSort(SortMode mode) {
-    if (mode == m_sort) return;
-    m_sort = mode;
-    m_page = 0;
-    this->buildSortButtons();
     this->reload();
 }
 

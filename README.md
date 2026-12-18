@@ -9,8 +9,9 @@ server/   Node.js server, deploys to Railway
 
 ## How it works
 
-- A **Texture Workshop** button on the Settings page (under the vault lock) opens a screen styled like GD's *Online Levels* list: search bar on top, packs in the middle, sort buttons along the bottom.
-- Packs are sorted by **most recent** by default. You can also sort by **downloads**, **likes** or **A-Z**, and search by name or creator.
+- A **Texture Workshop** button on the Settings page (under the vault lock) opens the **Texture Packs Workshop** screen: a framed list of packs over a custom background, with a search bar at the top of the frame.
+- Packs are listed **newest first**. You can search by name or creator.
+- The **i** button on a pack opens its info page, with its description and the **like** button.
 - **Get** downloads the `.zip` into Texture Loader's packs folder. Apply it from the *Texture Packs* menu.
 - The **refresh** button (bottom left) pulses and shows a `!` when a new pack is published while the screen is open.
 - **Submit** (bottom right) uploads a `.zip`. Submissions stay hidden until **Zalith9** approves them.

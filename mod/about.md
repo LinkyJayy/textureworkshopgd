@@ -2,9 +2,9 @@
 
 Browse and download texture packs from an online workshop, right from the Settings page.
 
-- Sort packs by **most recent**, **most downloaded**, **most liked** or **alphabetically**
+- Newest packs first, with search by name or creator
 - Search by name or creator
-- Like the packs you enjoy
+- Like the packs you enjoy from their info page
 - Submit your own pack (.zip): it shows up once **Zalith9** approves it
 - The refresh button lights up when a new pack is published
 
